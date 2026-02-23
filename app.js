@@ -2,23 +2,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-const firebaseConfig = {
-    apiKey: "AIzaSyBEvfua47es5LLVImvJvvCGKEO3e4Dgq7c",
-    authDomain: "lossfunk-c7508.firebaseapp.com",
-    projectId: "lossfunk-c7508",
-    storageBucket: "lossfunk-c7508.firebasestorage.app",
-    messagingSenderId: "576237589543",
-    appId: "1:576237589543:web:4710fb0737856af6d82a02",
-    measurementId: "G-Q65GFBDFZV"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-// Cloudinary Config
-const CLOUDINARY_CLOUD_NAME = 'ddokv6g96';
-const CLOUDINARY_UPLOAD_PRESET = 'aerqcst8';
+// Populated by init() after fetching /api/config
+let auth, db;
+let CLOUDINARY_CLOUD_NAME, CLOUDINARY_UPLOAD_PRESET;
 
 // --- STATE MANAGEMENT ---
 let appState = {
@@ -67,25 +53,50 @@ const renderNav = () => {
 };
 
 // --- AUTH & INIT ---
-onAuthStateChanged(auth, async (user) => {
-    if (user) {
-        appState.currentUser = user;
-        const isAdmin = user.email === 'admin@lossfunk.com';
+async function init() {
+    try {
+        const res = await fetch('/api/config');
+        if (!res.ok) throw new Error(`Config endpoint returned ${res.status}`);
+        const { firebaseConfig, cloudinaryCloudName, cloudinaryUploadPreset } = await res.json();
 
-        if (isAdmin) {
-            await fetchAllUsersForAdmin();
-            window.renderAdminDashboard();
-        } else {
-            await loadUserDoc(user.uid, user.email);
-            window.renderUserDashboard();
-        }
-    } else {
-        appState.currentUser = null;
-        appState.userDoc = null;
-        window.activeClRef = { uid: null, clId: null, isReadOnly: false };
-        window.renderLogin();
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        CLOUDINARY_CLOUD_NAME = cloudinaryCloudName;
+        CLOUDINARY_UPLOAD_PRESET = cloudinaryUploadPreset;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                appState.currentUser = user;
+                const isAdmin = user.email === 'admin@lossfunk.com';
+
+                if (isAdmin) {
+                    await fetchAllUsersForAdmin();
+                    window.renderAdminDashboard();
+                } else {
+                    await loadUserDoc(user.uid, user.email);
+                    window.renderUserDashboard();
+                }
+            } else {
+                appState.currentUser = null;
+                appState.userDoc = null;
+                window.activeClRef = { uid: null, clId: null, isReadOnly: false };
+                window.renderLogin();
+            }
+        });
+    } catch (err) {
+        console.error('Initialization failed:', err);
+        document.getElementById('app').innerHTML = `
+            <div style="display:flex; justify-content:center; align-items:center; height:100vh; font-family:sans-serif; color:#666;">
+                <div style="text-align:center;">
+                    <p>Failed to initialize app. Please refresh the page.</p>
+                    <p style="font-size:0.8em; margin-top:0.5rem;">${err.message}</p>
+                </div>
+            </div>`;
     }
-});
+}
+
+init();
 
 const loadUserDoc = async (uid, email) => {
     try {

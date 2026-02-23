@@ -1,0 +1,3 @@
+I have this checklist for paper releases: https://cypress-empress-fce.notion.site/Research-Paper-Publication-Checklist-27fb644c6bdc808d8a9fc25312084ee5
+
+I want you to make this into a website. For each item in the chechlist, identify whether it should be simple checkbox, or it should have text upload for stuff like email draft/ reddit post etc, or it should have media option for stuff like video/gif etc. Also include all the examples/references available in the page in the website as well
