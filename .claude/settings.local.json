@@ -4,7 +4,8 @@
       "WebFetch(domain:checklist-five-phi.vercel.app)",
       "Bash(cd /d/Lossfunk/paper-checklist && vercel whoami 2>&1)",
       "Bash(tail:*)",
-      "Bash(vercel whoami:*)"
+      "Bash(vercel whoami:*)",
+      "Bash(cd:*)"
     ]
   }
 }
